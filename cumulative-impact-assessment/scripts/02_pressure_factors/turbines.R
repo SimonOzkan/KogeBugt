@@ -2,7 +2,9 @@
 source("scripts/00_setup.R")
 PATHS <- set_project_paths()
 
-max_dist = 4300
+#max_dist <- 4300 ### Ændret effektdistance, da denne primært er baseret på støj, men da der er støjlag fra vindmøller anvendes en mindre distance
+max_dist <- 500
+
 ## ------------------------------------------------------------------
 ## 1. Indlæs vindmøllepark polygoner
 ## ------------------------------------------------------------------
@@ -57,10 +59,11 @@ plot(frac_planned)
 par(mfrow = c(1,1))
 frac_production_decay <- decay_focal(frac_production, max_dist)
 
+plot(frac_production)
 plot(frac_production_decay)
 
 # Gem tif filer
-terra::writeRaster(frac_production_decay, file.path(PATHS$output_pressure_tif, "iei/vindmoelleparker_production_decay.tif"), overwrite = TRUE)
+terra::writeRaster(frac_production_decay, file.path(PATHS$output_pressure_tif, "iei/vindmoelleparker_production_decay_500m.tif"), overwrite = TRUE)
 terra::writeRaster(r_production, file.path(PATHS$output_pressure_tif, "all_tif/vindmoelleparker_production_frac.tif"), overwrite = TRUE)
 
 terra::writeRaster(r_approved,   file.path(PATHS$output_pressure_tif, "anlaeg/vindmoelleparker_approved_frac.tif"),   overwrite = TRUE)

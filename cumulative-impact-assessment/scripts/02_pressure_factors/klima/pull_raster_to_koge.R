@@ -9,7 +9,7 @@ PATHS <- set_project_paths()
 ## ---- parametre ----
 
 
-# ##### ssp126 #############
+# # ##### ssp126 #############
 # temp5  <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp126\\thetao\\depth 5"
 # tempbot <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp126\\thetao\\depth_bottom"
 # 
@@ -32,29 +32,29 @@ out_dir <- "C:\\Users\\SIO\\NIVA\\Køge Bugt - General\\data\\Pressure\\klimafor
 # undersøgelsesområde: enten en polygon-fil ELLER en extent
 
 # alternativ: grid_raster <- ext(xmin, xmax, ymin, ymax)
-
+# 
 # ## ---- funktion: cellevist gennemsnit over en årsperiode, klippet til grid_raster ----
 # periode_gennemsnit <- function(mappe, aar_start, aar_slut, grid_raster, out_fil) {
 #   f <- list.files(mappe, pattern = "\\.tif$", full.names = TRUE, recursive = TRUE)
-#   
+# 
 #   # træk årstal ud af filnavnet: thetao_mean_1993-01_stats.tif -> 1993
 #   aar   <- as.integer(sub(".*_(\\d{4})-\\d{2}_.*", "\\1", basename(f)))
 #   f_sub <- f[!is.na(aar) & aar >= aar_start & aar <= aar_slut]
-#   
+# 
 #   if (length(f_sub) == 0) stop("Ingen filer i ", aar_start, "-", aar_slut)
 #   message(sprintf("%d-%d: %d månedsfiler", aar_start, aar_slut, length(f_sub)))
-#   
+# 
 #   # stak alle månedsfiler -> gennemsnit pr. celle
 #   r_mean <- mean(rast(f_sub), na.rm = TRUE)
-#   
+# 
 #   r_max <- terra::global(r_mean, "max", na.rm = TRUE)[1,1]
 #   r_min <- terra::global(r_mean, "min", na.rm = TRUE)[1,1]
-#   
+# 
 #   # klip til undersøgelsesområde
 #   r_out <- terra::project(r_mean, grid_raster, method = "bilinear")
-#   
+# 
 #   r_out <- fill_na(r_out, grid_raster, w =3)
-#   
+# 
 #   writeRaster(r_out, out_fil, overwrite = TRUE)
 #   message("Gemt: ", out_fil)
 #   r_out
@@ -69,87 +69,51 @@ periode_gennemsnit <- function(mappe, aar_start, aar_slut, grid_raster, out_fil,
   
   r_mean <- mean(rast(f_sub), na.rm = TRUE)                 # FULD udstrækning
   
-  rng   <- terra::global(r_mean, "range", na.rm = TRUE)     # absolut min/max, HELE området
-  r_min <- rng[1, 1]; r_max <- rng[1, 2]
+  # rng   <- terra::global(r_mean, "range", na.rm = TRUE)     # absolut min/max, HELE området
+  # r_min <- rng[1, 1]; r_max <- rng[1, 2]
   
-  r_out <- terra::project(r_mean, grid_raster, method = "bilinear")
-  r_out <- fill_na(r_out, grid_raster, w = 3)
-  writeRaster(r_out, out_fil, overwrite = TRUE)
+  writeRaster(r_mean, out_fil, overwrite = TRUE)
   message("Gemt: ", out_fil)
   
   if (is.null(navn)) navn <- tools::file_path_sans_ext(basename(out_fil))
-  
-  list(
-    navn      = navn,
-    koge      = r_out,      # klippet til Køge (til delta + plot)
-    fuld_mean = r_mean,     # FULD udstrækning (til deltaens range)
-    min_abs   = r_min,
-    max_abs   = r_max
-  )
+  # 
+  # list(
+  #   navn      = navn,
+  #   koge      = r_out,      # klippet til Køge (til delta + plot)
+  #   fuld_mean = r_mean,     # FULD udstrækning (til deltaens range)
+  #   min_abs   = r_min,
+  #   max_abs   = r_max
+  # )
 }
 
-# res <- list()
-# 
-# ## ---- kør for depth 5 temperatur ---- for ssp126
-# res$baseline <-  periode_gennemsnit(temp5, 1993, 2015, grid_raster, file.path(out_dir,"ssp126", "ssp126_thetao_d5_baseline_1993-2015.tif"))
-# res$fut2035  <- periode_gennemsnit(temp5, 2020, 2050, grid_raster, file.path(out_dir,"ssp126", "ssp126_thetao_d5_2035_2020-2050.tif"))
-# res$fut2050  <- periode_gennemsnit(temp5, 2035, 2065, grid_raster, file.path(out_dir, "ssp126","ssp126_thetao_d5_2050_2035-2065.tif"))
-# 
-# 
-# ## ---- kør for bot depth temperatur ----
-# res$baseline <- periode_gennemsnit(tempbot, 1993, 2015, grid_raster, file.path(out_dir,"ssp126", "ssp126_thetao_bottom_baseline_1993-2015.tif"))
-# res$fut2035  <- periode_gennemsnit(tempbot, 2020, 2050, grid_raster, file.path(out_dir, "ssp126","ssp126_thetao_bottom_2035_2020-2050.tif"))
-# res$fut2050  <- periode_gennemsnit(tempbot, 2035, 2065, grid_raster, file.path(out_dir, "ssp126","ssp126_thetao_bottom_2050_2035-2065.tif"))
-# 
-# 
-# 
-# ## ---- kør for depth 5 pH ----
-# res$baseline <- periode_gennemsnit(ph5, 1993, 2015, grid_raster, file.path(out_dir,"ssp126", "ssp126_pH_d5_baseline_1993-2015.tif"))
-# res$fut2035  <- periode_gennemsnit(ph5, 2020, 2050, grid_raster, file.path(out_dir,"ssp126", "ssp126_pH_d5_2035_2020-2050.tif"))
-# res$fut2050  <- periode_gennemsnit(ph5, 2035, 2065, grid_raster, file.path(out_dir,"ssp126", "ssp126_pH_d5_2050_2035-2065.tif"))
-# 
-# plot(baseline)
-# ## ---- kør for bot depth pH ----
-# res$baseline <- periode_gennemsnit(phbot, 1993, 2015, grid_raster, file.path(out_dir,"ssp126", "ssp126_pH_bottom_baseline_1993-2015.tif"))
-# res$fut2035  <- periode_gennemsnit(phbot, 2020, 2050, grid_raster, file.path(out_dir,"ssp126", "ssp126_pH_bottom_2035_2020-2050.tif"))
-# res$fut2050  <- periode_gennemsnit(phbot, 2035, 2065, grid_raster, file.path(out_dir, "ssp126","ssp126_pH_bottom_2050_2035-2065.tif"))
-# 
-
-## lille hjælper: PRÆCIS de 4 manuelle trin, pakket én gang
-##  sign =  1  -> delta = fremtid - baseline   (opvarmning / rå pH-fald)
-##  sign = -1  -> delta = baseline - fremtid   (forsuring som positiv påvirkning)
+res <- list()
 
 
+scen<-"ssp245_baltic"
 
 ## ================= TEMP depth 5 =================
 res <- list()
-res$baseline <- periode_gennemsnit(temp5, 1993, 2015, grid_raster, file.path(out_dir, scen, "ssp245_thetao_d5_baseline_1993-2015.tif"))
-res$fut2035  <- periode_gennemsnit(temp5, 2020, 2050, grid_raster, file.path(out_dir, scen, "ssp245_thetao_d5_2035_2020-2050.tif"))
-res$fut2050  <- periode_gennemsnit(temp5, 2035, 2065, grid_raster, file.path(out_dir, scen, "ssp245_thetao_d5_2050_2035-2065.tif"))
-
+res$baseline <- periode_gennemsnit(temp5, 1993, 2015, grid_raster, file.path(out_dir, scen, "ssp245_thetao_d5_baseline.tif"))
+res$fut2025  <- periode_gennemsnit(temp5, 2010, 2040, grid_raster, file.path(out_dir, scen, "ssp245_thetao_d5_2025.tif"))
+res$fut2050  <- periode_gennemsnit(temp5, 2035, 2065, grid_raster, file.path(out_dir, scen, "ssp245_thetao_d5_2050.tif"))
 
 ## ================= TEMP bottom =================
 res <- list()
-res$baseline <- periode_gennemsnit(tempbot, 1993, 2015, grid_raster, file.path(out_dir, scen, "ssp245_thetao_bottom_baseline_1993-2015.tif"))
-res$fut2035  <- periode_gennemsnit(tempbot, 2020, 2050, grid_raster, file.path(out_dir, scen, "ssp245_thetao_bottom_2035_2020-2050.tif"))
-res$fut2050  <- periode_gennemsnit(tempbot, 2035, 2065, grid_raster, file.path(out_dir, scen, "ssp245_thetao_bottom_2050_2035-2065.tif"))
-
+res$baseline <- periode_gennemsnit(tempbot, 1993, 2015, grid_raster, file.path(out_dir, scen, "ssp245_thetao_bottom_baseline.tif"))
+res$fut2025  <- periode_gennemsnit(tempbot, 2010, 2040, grid_raster, file.path(out_dir, scen, "ssp245_thetao_bottom_2025.tif"))
+res$fut2050  <- periode_gennemsnit(tempbot, 2035, 2065, grid_raster, file.path(out_dir, scen, "ssp245_thetao_bottom_2050.tif"))
 
 ## ================= pH depth 5  (både + og −) =================
 res <- list()
-res$baseline <- periode_gennemsnit(ph5, 1993, 2015, grid_raster, file.path(out_dir, scen, "ssp245_pH_d5_baseline_1993-2015.tif"))
-res$fut2035  <- periode_gennemsnit(ph5, 2020, 2050, grid_raster, file.path(out_dir, scen, "ssp245_pH_d5_2035_2020-2050.tif"))
-res$fut2050  <- periode_gennemsnit(ph5, 2035, 2065, grid_raster, file.path(out_dir, scen, "ssp245_pH_d5_2050_2035-2065.tif"))
-
-# (tilsvarende for 2035 hvis du vil gemme begge)
-
+res$baseline <- periode_gennemsnit(ph5, 1993, 2015, grid_raster, file.path(out_dir, scen, "ssp245_pH_d5_baseline.tif"))
+res$fut2025  <- periode_gennemsnit(ph5, 2010, 2040, grid_raster, file.path(out_dir, scen, "ssp245_pH_d5_2025.tif"))
+res$fut2050  <- periode_gennemsnit(ph5, 2035, 2065, grid_raster, file.path(out_dir, scen, "ssp245_pH_d5_2050.tif"))
 
 ## ================= pH bottom  (både + og −) =================
 res <- list()
-res$baseline <- periode_gennemsnit(phbot, 1993, 2015, grid_raster, file.path(out_dir, scen, "ssp245_pH_bottom_baseline_1993-2015.tif"))
-res$fut2035  <- periode_gennemsnit(phbot, 2020, 2050, grid_raster, file.path(out_dir, scen, "ssp245_pH_bottom_2035_2020-2050.tif"))
-res$fut2050  <- periode_gennemsnit(phbot, 2035, 2065, grid_raster, file.path(out_dir, scen, "ssp245_pH_bottom_2050_2035-2065.tif"))
-
+res$baseline <- periode_gennemsnit(phbot, 1993, 2015, grid_raster, file.path(out_dir, scen, "ssp245_pH_bottom_baseline.tif"))
+res$fut2025  <- periode_gennemsnit(phbot, 2010, 2040, grid_raster, file.path(out_dir, scen, "ssp245_pH_bottom_2025.tif"))
+res$fut2050  <- periode_gennemsnit(phbot, 2035, 2065, grid_raster, file.path(out_dir, scen, "ssp245_pH_bottom_2050.tif"))
 
 ## ================= SAML min/max i én tabel =================
 minmax_tabel <- purrr::imap_dfr(deltas, ~ tibble::tibble(lag = .y, min = .x$min, max = .x$max))
