@@ -204,5 +204,63 @@ for (hab in habitat_typer) {
 ## Tjek et enkelt lag
 
 test_hab <- terra::rast(file.path(PATHS$output_ecosystem_tif, "Circalittoral_sand.tif"))
-plot(test_hab, main = "Fraktion Circalittoral sand per 250m celle")
+## 
+# Nogen af lagene skal samles
+
+folder <- file.path(PATHS$output_ecosystem_tif,"broad_scale_hab")
+
+load_bentisk <- function(folder) {
+  tif_files <- list.files(folder, pattern = "\\.tif$", full.names = TRUE, recursive = TRUE)
+  if (length(tif_files) == 0) { warning("Ingen .tif i: ", folder); return(NULL) }
+  
+  
+  r <- terra::rast(tif_files)
+  names(r) <- tools::file_path_sans_ext(basename(tif_files))   # navngiv lag efter fil
+  r
+}
+
+r_habs <- load_bentisk(folder)
+
+r_new_Circalittoral_sand<- r_habs$Circalittoral_sand + r_habs$Circalittoral_seabed
+
+r_new_infralittoral_Rock_and_biogenic_reef<- r_habs$Infralittoral_biogenic_habitat+r_habs$Infralittoral_rock
+
+r_new_infralittoral_sand <- r_habs$Infralittoral_seabed + r_habs$Infralittoral_sand
+
+terra::writeRaster(
+  r_new_Circalittoral_sand,
+  filename  = file.path(PATHS$output_ecosystem_tif,"broad_scale_hab", "Circalittoral_sand.tif"),
+  overwrite = TRUE
+)
+
+terra::writeRaster(
+  r_new_infralittoral_Rock_and_biogenic_reef,
+  filename  = file.path(PATHS$output_ecosystem_tif,"broad_scale_hab", "infralittoral_Rock_and_biogenic_reef.tif"),
+  overwrite = TRUE
+)
+
+terra::writeRaster(
+  r_new_infralittoral_sand,
+  filename  = file.path(PATHS$output_ecosystem_tif,"broad_scale_hab", "infralittoral_sand.tif"),
+  overwrite = TRUE
+)
+
+
+
+
+a <- r_habs$Circalittoral_seabed
+b <- r_habs$Circalittoral_sand
+
+overlap <- (a > 0) & (b > 0)
+
+# Værdier fra begge lag i de overlappende celler
+overlap_vals <- c(a, b) %>%
+  terra::mask(terra::ifel(overlap, 1, NA))
+
+# Som tabel (én række pr. celle)
+overlap_df <- terra::as.data.frame(overlap_vals, cells = TRUE, na.rm = TRUE) %>%
+  mutate(sum = Circalittoral_seabed + Circalittoral_sand)
+
+head(overlap_df)
+summary(overlap_df$sum)
 
