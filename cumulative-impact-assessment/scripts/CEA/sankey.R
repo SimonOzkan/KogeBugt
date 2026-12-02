@@ -3,10 +3,9 @@ library(tidyr)
 library(ggplot2)
 library(ggsankey)
 library(readr)
+library("ggsci")
 
-
-setwd("C:\\Users\\SIO\\OneDrive - NIVA\\Projekter\\2026\\tikta\\tikta_testing\\CEA")
-# get the sum of calculated impact for each combination of P (group) and EC (group)
+folder_path <- "C:\\Users\\SIO\\OneDrive - NIVA\\Projekter\\2026\\KogeBugt\\tikta\\result_folder"
 
 df2 <- readRDS("C:\\Users\\SIO\\OneDrive - NIVA\\Projekter\\2026\\tikta\\tikta_testing\\CEA\\R_scripts\\example_impact_per_EC_P.Rds")
 #df_pr_ec <- read_csv("Results_tikta/Results_2025/NorthSea/Contribution_per_ecosystem_component.csv")
@@ -14,28 +13,16 @@ df2 <- readRDS("C:\\Users\\SIO\\OneDrive - NIVA\\Projekter\\2026\\tikta\\tikta_t
 
 
 
-###### EUROPE 2025 climate scenarios ####################
-df2025 <- read_csv("CEA2.0/EU/Combined_contributions.csv") %>%
-  rename("Impact" = "Effect")
-
-
-#### NORTH SEA 2025 climate scenarios ##############
-df2025 <- read_csv("CEA2.0/NorthSea/Combined_contributions_min_max_EU.csv") %>%
-  rename("Impact" = "Effect")
-
-##### Wadden SEA 2025 climate scenarios ##########
-
-df2025 <- read_csv("CEA2.0/WaddenSea/Combined_contributions_min_max_EU.csv")%>%
-  rename("Impact" = "Effect")
-
-####
-
+###### Koge Bugt 2025 climate scenarios ####################
+df2025 <- read_csv(file.path(folder_path, "Combined_contributions.csv"),
+                   locale = locale(encoding = "latin1")) %>%
+  rename(Impact = Effect) 
 
 df <- df2025
 
 df <- df %>%
   rename("Ecosystem" = "Ecosystem component dataset") %>%
-  mutate(Ecosystem = gsub("ECOSYSTEM_","",Ecosystem),
+  mutate(Ecosystem = str_remove(Ecosystem, "EC_"),
          Ecosystem = gsub("_"," ",Ecosystem))
 
 
@@ -59,18 +46,11 @@ sort_EC <- df %>%
 
 # colours for the plot
 
-cols<- c('#5050FFFF','#CE3D32FF','#749B58FF','#F0E685FF','#466983FF','#BA6338FF',
-         '#5DB1DDFF','#802268FF','#6BD76BFF','#D595A7FF','#924822FF','#837B8DFF',
-         '#5050FF99',"#F2A193CC","#B9CCA9CC","#FAF2C2CC","#A1B1BFCC" ,"#E3AF97CC",
-         "#B5D7EECC","#C291B1CC")
-
 # colours named according to the P / EC they should match
 
-colournames <- sort_P       
+# tildel farver til preslagene
 
-# assign names to the colours
-
-names(cols) <- colournames
+cols <- setNames(ggsci::pal_igv()(length(sort_P)), sort_P)
 
 
 # rearrange the data to sankey structure
@@ -204,91 +184,134 @@ p
 
 
 # Ecosystem gruppering
-ecosystem_groups <- c(
-  # Marine mammals
-  "Seals"                                          = "Marine mammals",
-  "Small toothed cetaceans"                        = "Marine mammals",
-  "Baleen whales"                                  = "Marine mammals",
-  "Deep diving toothed cetaceans"                  = "Marine mammals",
-  "Turtles"                                        = "Marine mammals",
-  
-  # Seabirds
-  "Breeding birds"                                 = "Seabirds",
-  
-  # Fish
-  "Fish"                                           = "Fish",
-  
-  # Water column habitats
-  "Offshore water column habitat"                  = "Pelagic habitats",
-  "Coastal water column habitat"                   = "Pelagic habitats",
-  
-  # Broad scale benthic habitats
-  "Offshore circalittoral sand"                    = "Broad-scale benthic habitats",
-  "Offshore circalittoral mud"                     = "Broad-scale benthic habitats",
-  "Offshore circalittoral coarse sediment"         = "Broad-scale benthic habitats",
-  "Offshore circalittoral mixed sediment"          = "Broad-scale benthic habitats",
-  "Circalittoral sand"                             = "Broad-scale benthic habitats",
-  "Circalittoral mud"                              = "Broad-scale benthic habitats",
-  "Circalittoral coarse sediment"                  = "Broad-scale benthic habitats",
-  "Circalittoral mixed sediment"                   = "Broad-scale benthic habitats",
-  "Infralittoral sand"                             = "Broad-scale benthic habitats",
-  "Infralittoral mud"                              = "Broad-scale benthic habitats",
-  "Infralittoral coarse sediment"                  = "Broad-scale benthic habitats",
-  "Infralittoral mixed sediment"                   = "Broad-scale benthic habitats",
-  "Seagrasses"                                     = "Broad-scale benthic habitats",
-  "Saltmarshes"                                    = "Broad-scale benthic habitats",
-  "Offshore circalittoral rock and biogenic reef"  = "Broad-scale benthic habitats",
-  "Circalittoral rock and biogenic reef"           = "Broad-scale benthic habitats",
-  "Infralittoral rock and biogenic reef"           = "Broad-scale benthic habitats",
-  "Bathyal seabed"                                 = "Broad-scale benthic habitats",
-  "Abyssal seabed"                                 = "Broad-scale benthic habitats",
-  "Seamounts"                                      = "Broad-scale benthic habitats",
-  "Cold water corals and other coralligenous formations" = "Broad-scale benthic habitats"
-  
-  
+ec_lookup <- tribble(
+  ~EC,                                          ~Navn,                                    ~Gruppe,
+  # Pelagiske habitater
+  "klfa log norm",                              "Klorofyl a",                             "Pelagiske habitater",
+  "iltsvind",                                   "Iltsvind",                               "Pelagiske habitater",
+  # Bentiske habitater
+  "infralittoral sand",                         "Infralittoral sand",                     "Bentiske habitater",
+  "Infralittoral coarse sediment",              "Infralittoral groft sediment",           "Bentiske habitater",
+  "Infralittoral mixed sediment",               "Infralittoral blandet sediment",         "Bentiske habitater",
+  "Infralittoral mud",                          "Infralittoral mudder",                   "Bentiske habitater",
+  "infralittoral Rock and biogenic reef",       "Infralittoral sten og biogene rev",      "Bentiske habitater",
+  "Circalittoral sand",                         "Circalittoral sand",                     "Bentiske habitater",
+  "Circalittoral coarse sediment",              "Circalittoral groft sediment",           "Bentiske habitater",
+  "Circalittoral mixed sediment",               "Circalittoral blandet sediment",         "Bentiske habitater",
+  "Circalittoral mud",                          "Circalittoral mudder",                   "Bentiske habitater",
+  "Offshore circalittoral sand",                "Offshore circalittoral sand",            "Bentiske habitater",
+  "Offshore circalittoral coarse sediment",     "Offshore circalittoral groft sediment",  "Bentiske habitater",
+  "Offshore circalittoral mixed sediment",      "Offshore circalittoral blandet sediment","Bentiske habitater",
+  "Offshore circalittoral mud",                 "Offshore circalittoral mudder",          "Bentiske habitater",
+  # Vigtige habitater
+  "rev",                                        "Rev",                                    "Vigtige habitater",
+  "Mytilus edulis aquamaps downscaled",         "Blåmuslinger",                           "Vigtige habitater",
+  "Zostera",                                    "Ålegræs",                                "Vigtige habitater",
+  "saltmarskes",                                "Strandenge",                             "Vigtige habitater",
+  # Marine pattedyr
+  "marsvin",                                    "Habitater egnet for marsvin",            "Marine pattedyr",
+  "Halichoerus grypus aquamaps downscaled",     "Gråsæl",                                 "Marine pattedyr",
+  "Phoca vitulina aquamaps downscaled",         "Spættet sæl",                            "Marine pattedyr",
+  # Fisk
+  "Anguilla anguilla aquamaps downscaled",      "Ål",                                     "Fisk",
+  "Clupea harengus aquamaps downscaled",        "Sild",                                   "Fisk",
+  "Scomber scombrus aquamaps downscaled",       "Makrel",                                 "Fisk",
+  "Pollachius virens aquamaps downscaled",      "Sej",                                    "Fisk",
+  "Sprattus sprattus aquamaps downscaled",      "Brisling",                               "Fisk",
+  "Belone belone aquamaps downscaled",          "Hornfisk",                               "Fisk",
+  "Salmo salar aquamaps downscaled",            "Laks",                                   "Fisk",
+  "Platichthys flesus aquamaps downscaled",     "Skrubbe",                                "Fisk",
+  "Scophthalmus maximus aquamaps downscaled",   "Pighvar",                                "Fisk",
+  "Pleuronectes platessa aquamaps downscaled",  "Rødspætte",                              "Fisk",
+  "Pomatoschistus minutus aquamaps downscaled", "Sandkutling",                            "Fisk",
+  "Gadus morhua aquamaps downscaled",           "Torsk",                                  "Fisk",
+  "Zoarces viviparus aquamaps downscaled",      "Ålekvabbe",                              "Fisk",
+  "Myoxocephalus scorpius aquamaps downscaled", "Ulk",                                    "Fisk",
+  "Limanda limanda aquamaps downscaled",        "Ising",                                  "Fisk",
+  # Fugle
+  "fugl alca torda",                            "Alk",                                    "Fugle",
+  "fugl melanitta nigra",                       "Sortand",                                "Fugle",
+  "fugl somateria mollissima",                  "Ederfugl",                               "Fugle",
+  "fugl mergus serrator",                       "Toppet skallesluger",                    "Fugle",
+  "fugl gavia arctica",                         "Sortstrubet lom",                        "Fugle",
+  "fugl clangula hyemalis",                     "Havlit",                                 "Fugle",
+  # Arkæologi og vigtige områder
+  "badevand",                                   "Badepladser",                            "Arkæologi og socioøkonomiske områder",
+  "fortids",                                    "Arkæologiske steder, fund og vrag",      "Arkæologi og socioøkonomiske områder",
+  "skibsvrag",                                  "Skibsvrag",                              "Arkæologi og socioøkonomiske områder",
+  "vigtig habs rast",                           "Fritid og turisme",                     "Arkæologi og socioøkonomiske områder"
 )
+
+# Navngivne vektorer i samme format som den gamle kode
+ecosystem_groups <- tibble::deframe(ec_lookup %>% select(EC, Gruppe))
+ecosystem_names  <- tibble::deframe(ec_lookup %>% select(EC, Navn))
+
 
 ##### OBS #### Because Simon is lazy he produced layers with different names between North Sea and EU scenarios
 # Pressure gruppering
-pressure_groups <- c(
-  # Climate
-  "Surface temperature"                               = "Climate change",
-  "Bottom temperature"                                = "Climate change",
-  "Surface pH"                                        = "Climate change",
-  "Bottom pH"                                         = "Climate change",
+p_lookup <- tribble(
+  ~P,                                                    ~Gruppe,
+  # Marint affald
+  "Marint affald",                                       "Marint affald",
+  # Fritidsfiskeri og jagt
+  "Fuglejagt",                                           "Fritidsfiskeri og jagt",
+  # Fysisk forstyrrelse af havbunden
+  "Råstofindvinding",                                    "Fysisk forstyrrelse af havbunden",
   
-  # Fishing
-  "Extraction of species: fish and shellfish (catch)" = "Fishing",
-  "Pelagic towed gears"                               = "Fishing",
-  "bottom touching mobile gears"                      = "Fishing",
-  #"Bottom touching mobile gears"                      = "Fishing", # FOR NORTH SEA
-  
-  
-  # Physical habitat disturbance
-  "Physical damage to marine habitats"                = "Physical habitat disturbance",
-  "Physical loss"                                     = "Physical habitat disturbance",
-  
-  # Pollution
-  "Contamination by synthetic compounds"              = "Pollutants",
-  "Nutrient and organic matter enrichment"            = "Nutrients",
-  
-  # Species disturbance
-  "Disturbance of species due to human presence"      = "Other disturbance due to human presence",
-  "Non-indigenous species"                            = "Non-indigenous species",
-  
-  # Noise
-  "Continous anthropogenic sound"                      = "Noise"
-  #"Continous anthropeginc sound"                       = "Noise" # FOR NORTH SEA
+  #Lysforurening
+  "Lysforurening",                                       "ALAN",
+  # Industri, energi og infrastruktur
+  "Broer",                                               "Industri, energi og infrastruktur",
+  "Havvindmølleparker",                                  "Industri, energi og infrastruktur",
+  "Bypass",                                              "Industri, energi og infrastruktur",
+  "Kabler",                                              "Industri, energi og infrastruktur",
+  "Gasrør",                                              "Industri, energi og infrastruktur",
+  "Fyrtårne",                                            "Industri, energi og infrastruktur",
+  "Holmene",                                             "Industri, energi og infrastruktur",
+  "Klapning",                                            "Industri, energi og infrastruktur",
+  "Kystbeskyttelse",                                     "Industri, energi og infrastruktur",
+  "Militære øvelsesområder",                             "Industri, energi og infrastruktur",
+  # Kemisk forurening
+  "Kemisk forurening",                                   "Kemisk forurening",
+  "Kontek elektrodeanlæg",                               "Kemisk forurening",
+  "Oliespild",                                           "Kemisk forurening",
+  # Støj og energi
+  "Kontinuerlig støj",                                   "Støj og energi",
+  "Impulsiv støj",                                       "Støj og energi",
+  "Tilførelse af varme",                                 "Støj og energi",
+  # Ikke-hjemmehørende arter
+  "Ikke-hjemmehørende arter",                            "Ikke-hjemmehørende arter",
+  # Næringsstoffer
+  "Vinter DIN",                                          "Næringsstoffer",
+  "Vinter DIP",                                          "Næringsstoffer",
+  # Rekreative aktiviteter
+  "Rekreativ skibstrafik (AIS)",                         "Rekreative aktiviteter",
+  "Områder vigtige for fritidsaktiviteter og turisme",   "Rekreative aktiviteter",
+  "Fritidsdykning",                                      "Rekreative aktiviteter",
+  # Skibsfart og transport
+  "Skibstrafik industri og fiskeri (AIS)",               "Skibsfart og transport",
+  "Havne - industri",                                    "Skibsfart og transport",
+  "Havne - rekreativ sejlads",                           "Skibsfart og transport",
+  # Klimaforandringer
+  "Temperatur - overflade",                              "Klimaforandringer",
+  "Temperatur - bund",                                   "Klimaforandringer",
+  "Forsuring - overflade",                               "Klimaforandringer",
+  "Forsuring - bund",                                    "Klimaforandringer"
 )
 
-# Tilføj kolonnerne til df
-df <- df %>%
-  mutate(
-    ecosystem_grp = ecosystem_groups[Ecosystem],
-    pressure_grp  = pressure_groups[Pressure]
-  )
+pressure_groups <- tibble::deframe(p_lookup)
 
-df_grp <- df %>%
+
+# Tilføj kolonnerne til df
+df_groups <- df %>%
+  left_join(ec_lookup, by = c("Ecosystem" = "EC")) %>%
+  rename("ecosystem_grp" = "Gruppe") %>%
+  left_join(p_lookup,  by = c("Pressure" = "P")) %>%
+  rename("pressure_grp" = "Gruppe") 
+  
+    
+    
+df_grp <- df_groups %>%
   group_by(ecosystem_grp, pressure_grp) %>%
   summarise(Impact = sum(Impact, na.rm = T), .groups = "drop")
 
@@ -314,14 +337,18 @@ sort_EC_grp <- df_grp %>%
 # colours for the plot
 # Definer faste farver for hver pressure gruppe
 pressure_cols <- c(
-  "Climate change"                      = "#5050FF",
-  "Fishing"                      = "#6BD76B",
-  "Physical habitat disturbance" = "#5DB1DD",
-  "Other disturbance due to human presence"          = "#466983",
-  "Noise"                        = "#BA6338",
-  "Non-indigenous species"       = "#5DB1DD",
-  "Pollutants"                    = "#802268",
-  "Nutrients"                    = "#F0E685"
+  "Klimaforandringer"                      = "#5050FF",
+  "Fysisk forstyrrelse af havbunden"                      = "#6BD76B",
+  "Næringsstoffer" = "#5DB1DD",
+  "Industri, energi og infrastruktur"          = "#466983",
+  "Støj og energi"                        = "#BA6338",
+  "Skibsfart og transport"       = "#5DB1DD",
+  "Rekreative aktiviteter"                    = "#802268",
+  "Fritidsfiskeri og jagt"                    = "#F0E685",
+  "Kemisk forurening"           =  "tan4",
+  "Ikke-hjemmehørende arter"   = "plum",
+  "Marint affald"            = "orangered2",
+  "ALAN"                  ="darkolivegreen"
 )
 
 
@@ -329,11 +356,13 @@ pressure_cols <- c(
 
 # Definer faste farver for hver ecosystem gruppe
 ecosystem_cols <- c(
-  "Marine mammals"        = "#D595A7",
-  "Seabirds"              = "#924822",
-  "Fish"                  = "#B9CCA9CC",
-  "Pelagic habitats" = "#5050FF99",
-  "Broad-scale benthic habitats"      = "#FAF2C2CC"
+  "Marine pattedyr"        = "#D595A7",
+  "Fugle"              = "#924822",
+  "Fisk"                  = "#B9CCA9CC",
+  "Pelagiske habitater" = "#5050FF99",
+  "Bentiske habitater"      = "#FAF2C2CC",
+  "Vigtige habitater"      = "#A1B1BFCC",
+  "Arkæologi og socioøkonomiske områder" = "#7A65A5FF"
 )
 
 cols <- c(pressure_cols, ecosystem_cols)

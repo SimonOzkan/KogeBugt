@@ -8,11 +8,12 @@ PATHS <- set_project_paths()
 
 
 
-#folder_name_ssp126 <- file.path(PATHS$input_pressure, "klimaforandringer","ssp126")
-folder_name_ssp245_north<- file.path(PATHS$input_pressure, "klimaforandringer","ssp245")
+folder_name_ssp245_north<- file.path(PATHS$input_pressure, "klimaforandringer","ssp245_north")
 
-folder_name_ssp245_baltic<- file.path(PATHS$input_pressure, "klimaforandringer","ssp245_baltic")
+#folder_name_ssp245_baltic<- file.path(PATHS$input_pressure, "klimaforandringer","ssp245_baltic")
+folder_name_ssp126_north<- file.path(PATHS$input_pressure, "klimaforandringer","ssp126_north")
 
+folder_name_ssp126_baltic<- file.path(PATHS$input_pressure, "klimaforandringer","ssp126_baltic")
 
 ## ------------------------------------------------------------------
 ## Hjælpefunktion: indlæs rasters for området
@@ -36,22 +37,24 @@ load_climate_raster <- function(folder, parameter) {
 
 # minmax_tabel <- read.csv(file.path(PATHS$input_pressure, "klimaforandringer","ssp245","delta_minmax_fuldt_omraade.csv"))
 
-ph_north <- load_climate_raster(folder = folder_name_ssp245_north, parameter = "pH" )
-temp_north <- load_climate_raster(folder = folder_name_ssp245_north, parameter = "thetao")
+ph_north_ssp245 <- load_climate_raster(folder = folder_name_ssp245_north, parameter = "pH" )
+temp_north_ssp245 <- load_climate_raster(folder = folder_name_ssp245_north, parameter = "thetao")
+
+ph_north_ssp126 <- load_climate_raster(folder = folder_name_ssp126_north, parameter = "pH" )
+temp_north_ssp126 <- load_climate_raster(folder = folder_name_ssp126_north, parameter = "thetao")
 
 
-ph_baltic<- load_climate_raster(folder = folder_name_ssp245_baltic, parameter = "pH" )
-temp_baltic <- load_climate_raster(folder = folder_name_ssp245_baltic, parameter = "thetao")
+ph_baltic_ssp126<- load_climate_raster(folder = folder_name_ssp126_baltic, parameter = "pH" )
+temp_baltic_ssp126 <- load_climate_raster(folder = folder_name_ssp126_baltic, parameter = "thetao")
 
 
 # Finder min og max for baltic sea som anvendes til normalisering
 
 
 # pH min og max
+nm_ph <- names(ph_north_ssp126)
 
-nm_ph <- names(ph_baltic)
-
-lag <- function(dybde, aar) ph_baltic[[grep(paste0(dybde, ".*", aar), nm_ph)]]
+lag <- function(dybde, aar) ph_north_ssp126[[grep(paste0(dybde, ".*", aar), nm_ph)]]
 
 ph_delta <- c(
   lag("bottom", "2025") - lag("bottom", "baseline"),
@@ -61,14 +64,13 @@ ph_delta <- c(
 )
 names(ph_delta) <- c("bottom_2025", "bottom_2050", "d5_2025", "d5_2050")
 
-min_max_ph <- terra::global(ph_delta, "range", na.rm = TRUE)
-
+min_max_ph_north <- terra::global(ph_delta, "range", na.rm = TRUE)
 
 
 # Temperature min og max
-nm_temp <- names(temp_baltic)
+nm_temp <- names(temp_north_ssp126)
 
-lag <- function(dybde, aar) temp_baltic[[grep(paste0(dybde, ".*", aar), nm_temp)]]
+lag <- function(dybde, aar) temp_north_ssp126[[grep(paste0(dybde, ".*", aar), nm_temp)]]
 
 temp_delta <- c(
   lag("bottom", "2025") - lag("bottom", "baseline"),
@@ -79,7 +81,83 @@ temp_delta <- c(
 names(temp_delta) <- c("bottom_2025", "bottom_2050", "d5_2025", "d5_2050")
 
 
-min_max_temp <- terra::global(temp_delta, "range", na.rm = TRUE)
+min_max_temp_north <- terra::global(temp_delta, "range", na.rm = TRUE)
+
+
+
+##### min max for scenarie ssp245 for at sammenligne ############
+
+
+# pH min og max
+nm_ph <- names(ph_north_ssp245)
+
+lag <- function(dybde, aar) ph_north_ssp245[[grep(paste0(dybde, ".*", aar), nm_ph)]]
+
+ph_delta <- c(
+  lag("bottom", "2025") - lag("bottom", "baseline"),
+  lag("bottom", "2050") - lag("bottom", "baseline"),
+  lag("d5",     "2025") - lag("d5",     "baseline"),
+  lag("d5",     "2050") - lag("d5",     "baseline")
+)
+names(ph_delta) <- c("bottom_2025", "bottom_2050", "d5_2025", "d5_2050")
+
+min_max_ph_north_245 <- terra::global(ph_delta, "range", na.rm = TRUE)
+
+
+# Temperature min og max
+nm_temp <- names(temp_north_ssp245)
+
+lag <- function(dybde, aar) temp_north_ssp245[[grep(paste0(dybde, ".*", aar), nm_temp)]]
+
+temp_delta <- c(
+  lag("bottom", "2025") - lag("bottom", "baseline"),
+  lag("bottom", "2050") - lag("bottom", "baseline"),
+  lag("d5",     "2025") - lag("d5",     "baseline"),
+  lag("d5",     "2050") - lag("d5",     "baseline")
+)
+names(temp_delta) <- c("bottom_2025", "bottom_2050", "d5_2025", "d5_2050")
+
+
+min_max_temp_north_245 <- terra::global(temp_delta, "range", na.rm = TRUE)
+
+
+
+##### min max for Østerseøn for at sammenligne ############
+
+
+# pH min og max
+nm_ph <- names(ph_baltic_ssp126)
+
+lag <- function(dybde, aar) ph_baltic_ssp126[[grep(paste0(dybde, ".*", aar), nm_ph)]]
+
+ph_delta <- c(
+  lag("bottom", "2025") - lag("bottom", "baseline"),
+  lag("bottom", "2050") - lag("bottom", "baseline"),
+  lag("d5",     "2025") - lag("d5",     "baseline"),
+  lag("d5",     "2050") - lag("d5",     "baseline")
+)
+names(ph_delta) <- c("bottom_2025", "bottom_2050", "d5_2025", "d5_2050")
+
+min_max_ph_baltic_126 <- terra::global(ph_delta, "range", na.rm = TRUE)
+
+
+# Temperature min og max
+nm_temp <- names(temp_baltic_ssp126)
+
+lag <- function(dybde, aar) temp_baltic_ssp126[[grep(paste0(dybde, ".*", aar), nm_temp)]]
+
+temp_delta <- c(
+  lag("bottom", "2025") - lag("bottom", "baseline"),
+  lag("bottom", "2050") - lag("bottom", "baseline"),
+  lag("d5",     "2025") - lag("d5",     "baseline"),
+  lag("d5",     "2050") - lag("d5",     "baseline")
+)
+names(temp_delta) <- c("bottom_2025", "bottom_2050", "d5_2025", "d5_2050")
+
+
+min_max_temp_baltic_126 <- terra::global(temp_delta, "range", na.rm = TRUE)
+
+
 
 
 ## Projicer og fill raster lag til Koge
@@ -95,7 +173,9 @@ proj_climate <- function(r) {
 }
 
 
-ph_koge     <- proj_climate(ph_north)
+ph_koge_2025     <- proj_climate(ph_north_ssp126$ssp126_pH_bottom_2025)
+ph_koge_baseline    <- proj_climate(ph_north_ssp126$ssp126_pH_bottom_baseline)
+ph_koge_bund <- ph_koge_2025-ph_koge_baseline
 
 temp_koge <- proj_climate(temp_north)
 

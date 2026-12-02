@@ -9,22 +9,31 @@ PATHS <- set_project_paths()
 ## ---- parametre ----
 
 
-# # ##### ssp126 #############
-# temp5  <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp126\\thetao\\depth 5"
-# tempbot <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp126\\thetao\\depth_bottom"
+# # ##### ssp126 - North Sea#############
+temp5  <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp126\\thetao\\depth 5"
+tempbot <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp126\\thetao\\depth_bottom"
+
+
+ph5   <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp126\\ph\\depth 5"
+phbot <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp126\\ph\\depth_bottom"
 # 
 # 
-# ph5   <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp126\\ph\\depth 5"
-# phbot <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp126\\ph\\depth_bottom"
+# # ##### ssp126 - Baltic Sea #############
+temp5  <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\BalticSea\\ssp126\\thetao\\depth 5"
+tempbot <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\BalticSea\\ssp126\\thetao\\depth_bottom"
 
 
-##### ssp245 ############
-temp5   <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp245\\thetao\\depth 5"
-tempbot <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp245\\thetao\\depth_bottom"
+ph5   <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\BalticSea\\ssp126\\ph\\depth 5"
+phbot <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\BalticSea\\ssp126\\ph\\depth_bottom"
 
 
-ph5   <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp245\\ph\\depth 5"
-phbot <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp245\\ph\\depth_bottom"
+# ##### ssp245 ############
+# temp5   <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp245\\thetao\\depth 5"
+# tempbot <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp245\\thetao\\depth_bottom"
+# 
+# 
+# ph5   <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp245\\ph\\depth 5"
+# phbot <- "D:\\PRA\\ETC BE\\Multiple pressures\\Multiple_pressures\\Helle paper\\geotiffs\\geotiffs\\NorthSea\\ssp245\\ph\\depth_bottom"
 
 
 out_dir <- "C:\\Users\\SIO\\NIVA\\Køge Bugt - General\\data\\Pressure\\klimaforandringer"
@@ -60,7 +69,7 @@ out_dir <- "C:\\Users\\SIO\\NIVA\\Køge Bugt - General\\data\\Pressure\\klimafor
 #   r_out
 # }
 
-periode_gennemsnit <- function(mappe, aar_start, aar_slut, grid_raster, out_fil, navn = NULL) {
+periode_gennemsnit <- function(mappe, aar_start, aar_slut, out_fil, navn = NULL) {
   f     <- list.files(mappe, pattern = "\\.tif$", full.names = TRUE, recursive = TRUE)
   aar   <- as.integer(sub(".*_(\\d{4})-\\d{2}_.*", "\\1", basename(f)))
   f_sub <- f[!is.na(aar) & aar >= aar_start & aar <= aar_slut]
@@ -86,34 +95,44 @@ periode_gennemsnit <- function(mappe, aar_start, aar_slut, grid_raster, out_fil,
   # )
 }
 
+
+
+#scen_fold<-"ssp245_baltic"
+#scen_fold<-"ssp245_north"
+
+
+#scen_fold<-"ssp126_north"
+scen_fold<-"ssp126_baltic"
+
+
+scen_txt <- "ssp126"
+#scen_txt <- "ssp245"
+
 res <- list()
-
-
-scen<-"ssp245_baltic"
 
 ## ================= TEMP depth 5 =================
-res <- list()
-res$baseline <- periode_gennemsnit(temp5, 1993, 2015, grid_raster, file.path(out_dir, scen, "ssp245_thetao_d5_baseline.tif"))
-res$fut2025  <- periode_gennemsnit(temp5, 2010, 2040, grid_raster, file.path(out_dir, scen, "ssp245_thetao_d5_2025.tif"))
-res$fut2050  <- periode_gennemsnit(temp5, 2035, 2065, grid_raster, file.path(out_dir, scen, "ssp245_thetao_d5_2050.tif"))
+#res <- list()
+res$baseline <- periode_gennemsnit(temp5, 1993, 2015, file.path(out_dir, scen_fold, paste0(scen_txt,"_thetao_d5_baseline.tif")))
+res$fut2025  <- periode_gennemsnit(temp5, 2010, 2040, file.path(out_dir, scen_fold, paste0(scen_txt,"_thetao_d5_2025.tif")))
+res$fut2050  <- periode_gennemsnit(temp5, 2035, 2065, file.path(out_dir, scen_fold, paste0(scen_txt,"_thetao_d5_2050.tif")))
 
 ## ================= TEMP bottom =================
 res <- list()
-res$baseline <- periode_gennemsnit(tempbot, 1993, 2015, grid_raster, file.path(out_dir, scen, "ssp245_thetao_bottom_baseline.tif"))
-res$fut2025  <- periode_gennemsnit(tempbot, 2010, 2040, grid_raster, file.path(out_dir, scen, "ssp245_thetao_bottom_2025.tif"))
-res$fut2050  <- periode_gennemsnit(tempbot, 2035, 2065, grid_raster, file.path(out_dir, scen, "ssp245_thetao_bottom_2050.tif"))
+res$baseline <- periode_gennemsnit(tempbot, 1993, 2015, file.path(out_dir, scen_fold, paste0(scen_txt,"_thetao_bottom_baseline.tif")))
+res$fut2025  <- periode_gennemsnit(tempbot, 2010, 2040, file.path(out_dir, scen_fold, paste0(scen_txt,"_thetao_bottom_2025.tif")))
+res$fut2050  <- periode_gennemsnit(tempbot, 2035, 2065, file.path(out_dir, scen_fold, paste0(scen_txt,"_thetao_bottom_2050.tif")))
 
 ## ================= pH depth 5  (både + og −) =================
 res <- list()
-res$baseline <- periode_gennemsnit(ph5, 1993, 2015, grid_raster, file.path(out_dir, scen, "ssp245_pH_d5_baseline.tif"))
-res$fut2025  <- periode_gennemsnit(ph5, 2010, 2040, grid_raster, file.path(out_dir, scen, "ssp245_pH_d5_2025.tif"))
-res$fut2050  <- periode_gennemsnit(ph5, 2035, 2065, grid_raster, file.path(out_dir, scen, "ssp245_pH_d5_2050.tif"))
+res$baseline <- periode_gennemsnit(ph5, 1993, 2015, file.path(out_dir, scen_fold, paste0(scen_txt,"_pH_d5_baseline.tif")))
+res$fut2025  <- periode_gennemsnit(ph5, 2010, 2040, file.path(out_dir, scen_fold, paste0(scen_txt,"_pH_d5_2025.tif")))
+res$fut2050  <- periode_gennemsnit(ph5, 2035, 2065, file.path(out_dir, scen_fold, paste0(scen_txt,"_pH_d5_2050.tif")))
 
 ## ================= pH bottom  (både + og −) =================
 res <- list()
-res$baseline <- periode_gennemsnit(phbot, 1993, 2015, grid_raster, file.path(out_dir, scen, "ssp245_pH_bottom_baseline.tif"))
-res$fut2025  <- periode_gennemsnit(phbot, 2010, 2040, grid_raster, file.path(out_dir, scen, "ssp245_pH_bottom_2025.tif"))
-res$fut2050  <- periode_gennemsnit(phbot, 2035, 2065, grid_raster, file.path(out_dir, scen, "ssp245_pH_bottom_2050.tif"))
+res$baseline <- periode_gennemsnit(phbot, 1993, 2015, file.path(out_dir, scen_fold, paste0(scen_txt,"_pH_bottom_baseline.tif")))
+res$fut2025  <- periode_gennemsnit(phbot, 2010, 2040, file.path(out_dir, scen_fold, paste0(scen_txt,"_pH_bottom_2025.tif")))
+res$fut2050  <- periode_gennemsnit(phbot, 2035, 2065, file.path(out_dir, scen_fold, paste0(scen_txt,"_pH_bottom_2050.tif")))
 
 ## ================= SAML min/max i én tabel =================
 minmax_tabel <- purrr::imap_dfr(deltas, ~ tibble::tibble(lag = .y, min = .x$min, max = .x$max))
