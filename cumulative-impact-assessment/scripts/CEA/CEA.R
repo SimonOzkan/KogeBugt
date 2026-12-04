@@ -4,12 +4,13 @@
 folder_path <- "C:\\Users\\SIO\\OneDrive - NIVA\\Projekter\\2026\\KogeBugt\\tikta\\result_folder"
 
 
-CEA_tikta <- raster(paste0(folder_path,"/Effect_map.asc"))
+#CEA_tikta <- raster(paste0(folder_path,"/Effect_map.asc"))
+CEA_tikta <- raster(paste0(folder_path,"/CEA_SCAIRM_score/","Effect_map_SCAIRM.asc"))
 
 
 cea_df <- as.data.frame(CEA_tikta, xy = TRUE) %>%
   na.omit() %>%
-  rename("value" =  "Effect_map")
+  rename("value" =  "Effect_map_SCAIRM")
 
 # Plot
 plot_CEA <- ggplot(cea_df, aes(x = x, y = y, fill = value)) +

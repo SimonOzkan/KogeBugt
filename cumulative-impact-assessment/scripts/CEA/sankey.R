@@ -14,9 +14,15 @@ df2 <- readRDS("C:\\Users\\SIO\\OneDrive - NIVA\\Projekter\\2026\\tikta\\tikta_t
 
 
 ###### Koge Bugt 2025 climate scenarios ####################
-df2025 <- read_csv(file.path(folder_path, "Combined_contributions.csv"),
+# df2025 <- read_csv(file.path(folder_path, "Combined_contributions.csv"),
+#                    locale = locale(encoding = "latin1")) %>%
+#   rename(Impact = Effect) 
+
+df2025 <- read_csv(file.path(folder_path,"CEA_SCAIRM_score", "Combined_contributions_SCAIRM.csv"),
                    locale = locale(encoding = "latin1")) %>%
   rename(Impact = Effect) 
+
+
 
 df <- df2025
 
@@ -203,11 +209,11 @@ ec_lookup <- tribble(
   "Offshore circalittoral coarse sediment",     "Offshore circalittoral groft sediment",  "Bentiske habitater",
   "Offshore circalittoral mixed sediment",      "Offshore circalittoral blandet sediment","Bentiske habitater",
   "Offshore circalittoral mud",                 "Offshore circalittoral mudder",          "Bentiske habitater",
-  # Vigtige habitater
-  "rev",                                        "Rev",                                    "Vigtige habitater",
-  "Mytilus edulis aquamaps downscaled",         "Blåmuslinger",                           "Vigtige habitater",
-  "Zostera",                                    "Ålegræs",                                "Vigtige habitater",
-  "saltmarskes",                                "Strandenge",                             "Vigtige habitater",
+  # Vigtige habitater = Bentiske habitater
+  "rev",                                        "Rev",                                    "Bentiske habitater",
+  "Mytilus edulis aquamaps downscaled",         "Blåmuslinger",                           "Bentiske habitater",
+  "Zostera",                                    "Ålegræs",                                "Bentiske habitater",
+  "saltmarskes",                                "Strandenge",                             "Bentiske habitater",
   # Marine pattedyr
   "marsvin",                                    "Habitater egnet for marsvin",            "Marine pattedyr",
   "Halichoerus grypus aquamaps downscaled",     "Gråsæl",                                 "Marine pattedyr",
@@ -301,17 +307,27 @@ p_lookup <- tribble(
 
 pressure_groups <- tibble::deframe(p_lookup)
 
+ec_lookup %>%
+  group_by(Gruppe) %>%
+  summarise(n = n()) 
 
 # Tilføj kolonnerne til df
 df_groups <- df %>%
   left_join(ec_lookup, by = c("Ecosystem" = "EC")) %>%
   rename("ecosystem_grp" = "Gruppe") %>%
   left_join(p_lookup,  by = c("Pressure" = "P")) %>%
-  rename("pressure_grp" = "Gruppe") 
+  rename("pressure_grp" = "Gruppe") %>%
+  mutate(Impact = case_when(
+    ecosystem_grp == "Fisk" ~ Impact / 15,
+    ecosystem_grp == "Marine pattedyr" ~ Impact / 3,
+    ecosystem_grp == "Fugle" ~ Impact / 6,
+    .default = Impact))
+
   
     
     
 df_grp <- df_groups %>%
+ # filter(ecosystem_grp %in% c("Bentiske habitater","Pelagiske habitater")) %>%
   group_by(ecosystem_grp, pressure_grp) %>%
   summarise(Impact = sum(Impact, na.rm = T), .groups = "drop")
 
@@ -319,6 +335,7 @@ df_grp <- df_groups %>%
 # get the P names in descending order of impact
 
 sort_P_grp <- df_grp %>%
+  #filter(ecosystem_grp %in% c("Bentiske habitater","Pelagiske habitater")) %>%
   group_by(pressure_grp) %>%
   summarise(I=sum(Impact,na.rm=T),.groups="drop") %>%
   arrange(desc(I)) %>%
@@ -328,10 +345,11 @@ sort_P_grp <- df_grp %>%
 # get the EC names in descending order of impact
 
 sort_EC_grp <- df_grp %>%
+  #filter(ecosystem_grp %in% c("Bentiske habitater","Pelagiske habitater")) %>%
   group_by(ecosystem_grp) %>%
   summarise(I=sum(Impact,na.rm=T),.groups="drop") %>%
   arrange(desc(I)) %>%
-  pull(ecosystem_grp)
+  pull(ecosystem_grp) 
 
 
 # colours for the plot
