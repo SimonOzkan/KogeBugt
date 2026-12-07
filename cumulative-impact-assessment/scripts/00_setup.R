@@ -19,6 +19,7 @@ if(length(new_packages)) {
 # Load packages
 lapply(required_packages, library, character.only = TRUE)
 
+# Indlæs kort 
 grid_sf <- st_read(file.path(PATHS$input_assessment_area, "shp", "250_grid.gpkg")) %>%
   st_transform(., crs = target_crs) %>%
   mutate(area_grid = as.numeric(st_area(.))) 
@@ -30,18 +31,12 @@ assessment_area_dissolved <- grid_sf %>%
 
 assessment_area_vect <- terra::vect(assessment_area_dissolved)
 
-### Bagrundskortet
-# udsnit med margin (i dit CRS)
-# bb <- st_as_sfc(st_bbox(st_buffer(assessment_area_dissolved, 15000)))
-# 
-# tiles <- maptiles::get_tiles(bb, provider = "Esri.WorldShadedRelief",
-#                              crop = TRUE, zoom = 11)
-# tiles <- project(tiles, "EPSG:25832")
-# 
-# writeRaster(tiles, file.path(PATHS$input_assessment_area, "maps","basemap_tiles",
-#                              "esri_shaded_relief_25832.tif"), overwrite = TRUE)
+# Område kun for Køge Bugt
+koge_split_vect <- st_read(file.path(PATHS$input_assessment_area,"shp","koge_split.shp")) %>%
+  filter(id == 1) %>%
+  terra::vect()
 
-#
+
 tiles <- rast(file.path(PATHS$input_assessment_area, "maps","basemap_tiles",
                         "esri_shaded_relief_25832.tif"))
 
