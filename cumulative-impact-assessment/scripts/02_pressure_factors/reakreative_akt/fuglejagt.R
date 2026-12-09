@@ -5,8 +5,7 @@
 # et SELVSTÆNDIGT lag, og der er ingen dobbelttælling med forstyrrelseslaget.
 #
 # Laget dækker hele Østersøen (EPSG:3857, 1 km) og er allerede normaliseret.
-# Vi re-normaliserer 0-1 INDEN FOR Køge Bugt, så det flugter med de øvrige lag.
-# Normalisering sker EFTER maskering, så min/max kun kommer fra området.
+
 
 # Indlæs pakker og set path fra source setup fil
 source("scripts/00_setup.R")
