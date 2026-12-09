@@ -170,6 +170,7 @@ plot(pse_r_chase)   # datatæthed/usikkerhed ved siden af
 
 
 terra::writeRaster(pred_r_chase,    file.path(PATHS$output_pressure_tif, "kemisk_forurening","CHASE.tif"),      overwrite = TRUE)
+terra::writeRaster(pred_r_chase,    file.path(PATHS$output_pressure_tif, "all_tif_comb","CHASE.tif"),      overwrite = TRUE)
 
 # Vinter chase
 ## ==================================================================
@@ -192,7 +193,7 @@ chase_points_sf <- df_CHASE %>%
   st_as_sf(., coords = c(x= "lon", y="lat"), crs = target_crs) %>%
   st_transform(target_crs) %>% 
   st_make_valid() %>%
-  rename("value" = "EQR_cat")
+  mutate(value = 1-EQR_cat) 
 
 kernel_stat_chase <- ggplot() +
   geom_spatraster_rgb(data = tiles, maxcell = 5e6) + #baggrund: relief
@@ -210,12 +211,12 @@ kernel_stat_chase
 chase_points_sf <- df_CHASE %>%
   st_as_sf(coords = c("lon", "lat"), crs = 4326, remove = FALSE) %>%
   st_transform(target_crs) %>%
-  rename(value = EQR_cat) %>%
+  mutate(value = 1-EQR_cat) %>%
   mutate(n_obs = case_when(n_subs == 1 ~ "1",
                            n_subs > 1 & n_subs <= 10 ~ "2-10",
                            n_subs > 10 ~ ">10"),
          n_obs = factor(n_obs, levels = c("1", "2-10", ">10"))) %>%
-  st_filter(water)
+  st_filter(st_as_sf(water_vect))
 
 kernel_stat_chase <- ggplot() +
   geom_spatraster_rgb(data = tiles, maxcell = 5e6) + #baggrund: relief
@@ -324,5 +325,8 @@ ggplot() +
   theme_minimal()
 
 
+nn_afstand <- as.matrix(dist(pts[, c("x", "y")])) %>%
+  { diag(.) <- Inf; apply(., 1, min) }
 
+summary(nn_afstand / 1000)   # km til nærmeste nabostation
 

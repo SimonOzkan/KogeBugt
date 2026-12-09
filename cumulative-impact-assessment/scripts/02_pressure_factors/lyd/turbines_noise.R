@@ -6,9 +6,6 @@ source("scripts/00_setup.R")
 # Hent tilgængelige project paths
 PATHS <- set_project_paths()
 
-# Sæt crs
-target_crs <- 25832
-
 # Indlæs grid og undersøgelsesområde fra de forskellige project paths
 
 grid_area <- grid_sf %>%
@@ -207,8 +204,12 @@ noise_production <- compute_status_layer(parks, "Production", "Aktive parker")
 noise_2035       <- compute_status_layer(parks, c("Production", "Approved"), "Aktive + godkendte")
 noise_2050       <- compute_status_layer(parks, c("Production", "Approved", "Planned"), "Alle parker")
 
+dB <- noise_production$dB
+terra::global(dB > 110, "mean", na.rm = TRUE)   # andel af området over LOBE for forstyrrelse
+plot(dB > 110)
 
 plot(noise_production$dB)
+
 ## ------------------------------------------------------------------
 ## 6. Gem rastere
 ## ------------------------------------------------------------------

@@ -109,7 +109,25 @@ chase_engine <- function(dat, category, conv, prio = source_priority, rnd = 10) 
 
 oda_df <- read.csv(file.path(PATHS$input_pressure,"kemisk_forurening", "ODA","ODA_df.csv"))
 
+
 sgu_df <- read.csv(file.path(PATHS$input_pressure,"kemisk_forurening", "SGU","SGU_df.csv"))
+
+
+# Håndterer duplikerede station / koordinator
+alle <- bind_rows(ODA = oda_df, SGU = sgu_df, .id = "source") %>%
+  
+  ## 1) Samme stationsnavn, forskellige koordinater -> gennemsnit af koordinaterne
+  group_by(station) %>%
+  mutate(lat = mean(lat),
+         lon = mean(lon)) %>%
+  ungroup() %>%
+  
+  ## 2) Samme koordinater, forskellige stationsnavne -> brug første stationsnavn
+  group_by(lat, lon) %>%
+  mutate(station = first(station)) %>%
+  ungroup()
+
+
 
 
 ## ============================================================
@@ -117,8 +135,10 @@ sgu_df <- read.csv(file.path(PATHS$input_pressure,"kemisk_forurening", "SGU","SG
 ## ============================================================
 
 
-vand_all <- bind_rows(oda_df %>% filter(category == "vand") , sgu_df  %>% filter(category == "vand")) %>% filter(year(date) %in% 2010:2024)%>%
-  filter(!is.na(cas)) %>%
+vand_all <- alle%>%
+  filter(category == "vand",
+         year(date) %in% 2010:2024,
+         !is.na(cas))%>%
   dplyr::select(-category) # funktionen får category fra threshold, derfor fjernes den inden
 
 res_vand <- chase_engine(vand_all, category="Water", conv=til_ugkg)
@@ -139,8 +159,10 @@ cr_vand <- res_vand %>%
 ## SEDIMENT   (alt tørvægt: ODA "TS", ICES basis="D", SGU "tv")  -> µg/kg tv
 ## ============================================================
 
-sed_all <- bind_rows(oda_df %>% filter(category == "sediment") , sgu_df  %>% filter(category == "sediment")) %>% filter(year(date) %in% 2010:2024)%>%
-  filter(!is.na(cas)) %>%
+sed_all <- alle %>% 
+  filter(category == "sediment",
+         year(date) %in% 2010:2024,
+         !is.na(cas))%>%
   dplyr::select(-category) # funktionen får category fra threshold, derfor fjernes den inden
 
 res_sed <- chase_engine(sed_all, category="Sediment", conv=til_ugkg)
@@ -165,7 +187,9 @@ cr_sed <- res_sed %>%
 ## ============================================================
 # ODA biota  (behold kun vådvægt "VV"; TS-rækker kræver tørstof-% for at omregne)
 
-bio_all <- bind_rows(oda_df %>% filter(category == "biota") , sgu_df  %>% filter(category == "biota")) %>% filter(year(date) %in% 2010:2024) %>%
+bio_all <-alle %>% 
+  filter(category == "biota",
+         year(date) %in% 2010:2024) %>%
   dplyr::select(-category) # funktionen får category fra threshold, derfor fjernes den inden
 
 
@@ -222,17 +246,12 @@ df_CHASE <- df_cat %>% #integrated one
 
 
 ### Tilføj koordinator  ####
-
-all_coords <- bind_rows(vand_all,bio_all,sed_all) %>%
-  group_by(station) %>%
-  summarise(
-    lon = mean(lon, na.rm = TRUE),
-    lat = mean(lat, na.rm = TRUE),
-            , .groups = "drop") %>%
+coords_chase <- alle %>%
+  distinct(station,lon,lat) %>%
   mutate(station = as.character(station))
+  
 
-
-df_CHASE <- left_join(df_CHASE, all_coords)
+df_CHASE <- left_join(df_CHASE, coords_chase)
 
 write.csv(df_CHASE,file.path(PATHS$input_pressure,"kemisk_forurening","CHASE.csv"), row.names = FALSE)
 
