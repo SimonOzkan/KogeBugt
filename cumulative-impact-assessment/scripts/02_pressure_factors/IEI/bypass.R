@@ -62,7 +62,8 @@ bypass_cells <- st_intersection(bypass_all, grid_sf) %>%
 ## 3. Fordel til grid, 0 hvor ingen bypass ----------------------------------
 bypass_gridded <- grid_sf %>%
   left_join(bypass_cells, by = "id") %>%
-  mutate(value_norm = tidyr::replace_na(value_norm, 0),
+  mutate(value = tidyr::replace_na(value,0),
+         value_norm = tidyr::replace_na(value_norm, 0),
          value_norm_lg = tidyr::replace_na(value_norm_lg,0)) %>%
   st_make_valid()
 

@@ -49,47 +49,12 @@ max_klap <- max(klapning_all$m3_per_km2, na.rm = TRUE)
 max_klap_log <- max(klapning_all$m3_per_km2_lg, na.rm = TRUE)
 
 
-klapning_cells <- st_intersection(klapning_all, grid_sf) %>%
-  st_drop_geometry() %>%
-  mutate(value = m3_per_km2, 
-         value_lg      = log10(value + 1),                # log AF celle-intensiteten
-         value_norm    = value    / max_klap,             # min=0 -> = (value-0)/(max-0)
-         value_norm_lg = value_lg / max_klap_log) %>%          # max_klap_log = log10(max_klap + 1)       # 0-1
-  dplyr::select(id,value,value_norm,value_lg,value_norm_lg )
-
-## 3. Fordel til grid, 0 hvor ingen klapning ----------------------------------
-klapning_gridded <- grid_sf %>%
-  left_join(klapning_cells, by = "id") %>%
-  mutate(value = tidyr::replace_na(value,0),
-         value_norm = tidyr::replace_na(value_norm, 0),
-         value_norm_lg = tidyr::replace_na(value_norm_lg,0)) %>%
-  st_make_valid()
-
 ## ------------------------------------------------------------------
 ## 3 Konverter til raster og gem
 ## ------------------------------------------------------------------
 
-klapning_rast <- terra::rasterize(
-  terra::vect(klapning_gridded),
-  grid_raster,
-  field      = "value_norm",
-  fun        = "max",      # hvis overlap: tag max fraktion
-  background = NA          # celler udenfor assessment area sættes NA
-)
-
-
-
-klapning_rast_lg_norm <- terra::rasterize(
-  terra::vect(klapning_gridded),
-  grid_raster,
-  field      = "value_norm_lg",
-  fun        = "max",      # hvis overlap: tag max fraktion
-  background = NA          # celler udenfor assessment area sættes NA
-)
-
-
 # Denne bruges til at visse normalisering kun indenfor Køge bugt
-klapning_rast_value <- terra::rasterize(
+klapning_rast <- terra::rasterize(
   terra::vect(klapning_gridded),
   grid_raster,
   field      = "value",
@@ -97,20 +62,29 @@ klapning_rast_value <- terra::rasterize(
   background = NA          # celler udenfor assessment area sættes NA
 )
 
+par(mfrow = c(1,1))
+plot(klapning_rast) 
 
-plot(klapning_rast_value) 
-klapning_koge_normn <- klapning_rast_value / terra::global(klapning_rast_value, "max", na.rm = TRUE)[1,1]
+# Max norm uden log med Østerseøn holdepunkt
+klapning_norm <- klapning_rast / max_klap
+
+# Max norm på log10 med Østersøen holdepunkt
+klapning_log_norm <- log10(klapning_rast+1) / max_klap_log
+
+# Log og normalisering indenfor Køge Bugt
+klapning_koge_log_norm<- log10(klapning_rast+1) / log10(terra::global(klapning_rast, "max", na.rm = TRUE)[1,1])
+
+par(mfrow = c(1,3))
+plot(klapning_norm)
+plot(klapning_log_norm)
+plot(klapning_koge_log_norm)
 #####
-
-par(mfrow = c(1,2))
-plot(klapning_rast)
-plot(klapning_rast_lg_norm)
 # Klapning 8900
 max_dist <- 8900
 
-klapning_decay <- decay_focal(klapning_rast, max_dist)
-klapning_lg_decay <- decay_focal(klapning_rast_lg_norm, max_dist)
-klapning_koge_norm_decay <- decay_focal(klapning_koge_normn, max_dist)
+klapning_decay <- decay_focal(klapning_norm, max_dist)
+klapning_log_decay <- decay_focal(klapning_log_norm, max_dist)
+klapning_koge_log_norm_decay <- decay_focal(klapning_koge_log_norm, max_dist)
 
 par(mfrow = c(1,2))
 plot(klapning_decay)
@@ -121,16 +95,16 @@ plot(klapning_koge_norm_decay)
 save_raster <-function(r, save_name){
   terra::writeRaster(
     r,
-    filename = file.path(PATHS$output_pressure_tif, "iei",paste0(save_name,".tif")),
+    filename = file.path(PATHS$output_pressure_tif,paste0(save_name,".tif")),
     overwrite = TRUE
   )
 }
 
-save_raster(klapning_decay, save_name = "klapning_decay_norm")
-save_raster(klapning_lg_decay, save_name = "klapning_lg_decay")
+save_raster(klapning_decay, save_name = "all_tif_max_norm/klapning_norm_decay")
+save_raster(klapning_log_decay, save_name = "iei/klapning_lg_decay")
 
 # Normalisering med Køge Bugt grænser
-#save_raster(klapning_koge_norm_decay, save_name = "klapning_koge_norm_decay")
+save_raster(klapning_koge_norm_decay, save_name = "all_tif_koge_norm/klapning_koge_norm_decay")
 
 ## ------------------------------------------------------------------
 ## 4.1  Plotting for bilag - ikke log transformeret
