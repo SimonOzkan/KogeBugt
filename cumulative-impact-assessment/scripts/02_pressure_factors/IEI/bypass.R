@@ -52,19 +52,14 @@ max_bypass_log <- max(bypass_all$m3_per_km2_lg, na.rm = TRUE)
 
 bypass_cells <- st_intersection(bypass_all, grid_sf) %>%
   st_drop_geometry() %>%
-  mutate(value = m3_per_km2, 
-         value_lg      = m3_per_km2_lg,                # log AF celle-intensiteten
-         value_norm    = value    / max_bypass,             # min=0 -> = (value-0)/(max-0)
-         value_norm_lg = value_lg / max_bypass_log) %>%          # max_bypass_log = log10(max_bypass + 1)       # 0-1
-  dplyr::select(id,value,value_norm,value_lg,value_norm_lg )
+  mutate(value = m3_per_km2) %>%          # max_bypass_log = log10(max_bypass + 1)       # 0-1
+  dplyr::select(id,value)
 
 
 ## 3. Fordel til grid, 0 hvor ingen bypass ----------------------------------
 bypass_gridded <- grid_sf %>%
   left_join(bypass_cells, by = "id") %>%
-  mutate(value = tidyr::replace_na(value,0),
-         value_norm = tidyr::replace_na(value_norm, 0),
-         value_norm_lg = tidyr::replace_na(value_norm_lg,0)) %>%
+  mutate(value = tidyr::replace_na(value,0)) %>%
   st_make_valid()
 
 
@@ -79,48 +74,40 @@ bypass_gridded <- grid_sf %>%
 bypass_rast <- terra::rasterize(
   terra::vect(bypass_gridded),
   grid_raster,
-  field      = "value_norm",
+  field      = "value",
   fun        = "max",      # hvis overlap: tag max fraktion
   background = NA          # celler udenfor assessment area sættes NA
 )
 
-
-
-bypass_rast_lg_norm <- terra::rasterize(
-  terra::vect(bypass_gridded),
-  grid_raster,
-  field      = "value_norm_lg",
-  fun        = "max",      # hvis overlap: tag max fraktion
-  background = NA          # celler udenfor assessment area sættes NA
-)
-
-par(mfrow = c(1,2))
+par(mfrow = c(1,1))
 plot(bypass_rast)
-plot(bypass_rast_lg_norm)
+
+# klapning normaliseret på tværs af hele dk
+bypass_rast_norm <- bypass_rast / max_bypass
+# Klapning log normaliseet på tværs af hele dk
+bypass_rast_log_norm <- log10(bypass_rast+1) / max_bypass_log
+# Normaliseret indenfor Køge bugt
+bypass_koge_rast_log_norm <- log10(bypass_rast+1) / log10(terra::global(bypass_rast, "max", na.rm = TRUE)[1,1])
 
 # Bypass fra ØKOMAR ("Dredging in harbours and shipping lanes")
 max_dist <- 6400
 
-bypass_decay <- decay_focal(bypass_rast, max_dist)
-bypass_lg_decay <- decay_focal(bypass_rast_lg_norm, max_dist)
-
-
-par(mfrow = c(1,2))
-plot(bypass_decay)
-plot(bypass_lg_decay)
-
-
+bypass_norm_decay <- decay_focal(bypass_rast_norm, max_dist)
+bypass_lg_norm_decay <- decay_focal(bypass_rast_log_norm, max_dist)
+bypass_koge_lg_norm_decay <- decay_focal(bypass_koge_rast_log_norm, max_dist)
 
 save_raster <-function(r, save_name){
   terra::writeRaster(
     r,
-    filename = file.path(PATHS$output_pressure_tif, "iei",paste0(save_name,".tif")),
+    filename = file.path(PATHS$output_pressure_tif,paste0(save_name,".tif")),
     overwrite = TRUE
   )
 }
 
-save_raster(bypass_decay, save_name = "bypass_decay_norm")
-save_raster(bypass_lg_decay, save_name = "bypass_lg_decay")
+save_raster(bypass_decay, save_name = "all_tif_max_norm/bypass_norm_decay")
+save_raster(bypass_lg_norm_decay, save_name = "iei/bypass_lg_decay")
+save_raster(bypass_koge_lg_norm_decay, save_name = "all_tif_koge_norm/bypass_lg_decay")
+
 ## ------------------------------------------------------------------
 ## Plot 
 ## ------------------------------------------------------------------
