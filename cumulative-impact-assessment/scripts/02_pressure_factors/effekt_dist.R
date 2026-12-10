@@ -20,7 +20,7 @@ effekt_distance <- tribble(
   "Offshore oil and gas installations",                           1,       3.5,   25,   0,    5.77,  20,
   "Oil and gas pipelines",                                        0,       0.2,    1,   0,    0.47,  20,
   "Heat and power plants",                                        1,       3.1,   10,   0,    3.67,  14,
-  "Disposal sites for construction and dredged material",         5,       8.9,   50,   0,   12.9,   20,
+  "Disposal sites for construction and dredged material",         5,       8.9,   50,   0,   12.9,   20, # Sejlrender herunder
   "Dredging in harbours and shipping lanes",                      5,       6.4,   50,   0,   12.7,   14,
   "Excavation sites in production",                               1,       5.1,   50,   0,   10.9,   20,
   "Offshore wind turbines",                                       1,       4.3,   50,   0,   10.0,   20,

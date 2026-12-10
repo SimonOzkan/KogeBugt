@@ -5,6 +5,7 @@ PATHS <- set_project_paths()
 ## ------------------------------------------------------------------
 ## Hent Bypass data fra WFS
 ## ------------------------------------------------------------------
+
 wfs_url_bypass <- "https://gisportal.mst.dk/server/services/ekstern/KDI_Bypass/MapServer/WFSServer"
 
 request_bypass <- paste0(
@@ -24,6 +25,25 @@ bypass_all <- st_read(request_bypass) %>%
   mutate(area_bypass = as.numeric(st_area(.)),
          m3_per_km2 = (as.numeric(Maengde) / area_bypass )*10^6,
          m3_per_km2_lg = log10(m3_per_km2+1))
+
+
+## Tilføjer Sverige. HELCOM har angivet som punkt data, tilføjer areal som gennemsnitet af arealet for de danske 
+
+#### Forbereder SE data der lægges sammen med data fra miljøportalen for DK
+bypass_HELCOM_pt <- st_read(file.path(PATHS$input_pressure, "\\klapning\\_ags_depositing_points_HOLAS3\\depositing_points_HOLAS3.shp")) %>%
+  st_transform(., crs = target_crs)
+
+mn_area <- mean(bypass_all$area_bypass)
+
+bypass_swe_area <- st_intersection(klapning_HELCOM_pt, assessment_area_dissolved) %>%
+  filter(Country == "Sweden") %>%
+  dplyr::select(OBJECTID,Maengde = Amount_ben, geometry,STATUS = Beneficial) %>%
+  mutate(area_bypass = mn_area,
+         m3_per_km2 = (as.numeric(Maengde) / area_bypass )*10^6,
+         m3_per_km2_lg = log10(m3_per_km2+1))
+
+
+bypass_all <- bind_rows(bypass_all,bypass_swe_area )
 
 #
 max_bypass <- max(bypass_all$m3_per_km2, na.rm = TRUE)

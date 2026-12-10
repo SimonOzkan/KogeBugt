@@ -8,11 +8,12 @@ PATHS <- set_project_paths()
 ## 1 Indlæs klapningsdata (se data folder / metadata_log)
 ## ------------------------------------------------------------------
 
-####
-klapning_HELCOM <- st_read(file.path(PATHS$input_pressure, "\\klapning\\_ags_depositing_poly_36_2_2024\\depositing_poly_36_2_2024.shp")) %>%
-  st_transform(., crs = target_crs)
+# Sverige udfører ikke klapning i undersøgelsesområdet, men har to punktområder angivet under "deposit of dredged materials",
+# ved undersøgelse af stederne, viser det sig dog at der er tale om bypass, altså flyttelse af sediment i havne.
+# Derfor er datapunkterne medtaget i bypass 
 
 
+# DK
 Klapning <- read_excel(file.path(PATHS$input_pressure,"klapning/Klapning.xlsx"))
 
 Klapning_data <- read_excel(file.path(PATHS$input_pressure,"klapning/Klapning_data_GIS.xlsx")) %>%
@@ -59,7 +60,8 @@ klapning_cells <- st_intersection(klapning_all, grid_sf) %>%
 ## 3. Fordel til grid, 0 hvor ingen klapning ----------------------------------
 klapning_gridded <- grid_sf %>%
   left_join(klapning_cells, by = "id") %>%
-  mutate(value_norm = tidyr::replace_na(value_norm, 0),
+  mutate(value = tidyr::replace_na(value,0),
+         value_norm = tidyr::replace_na(value_norm, 0),
          value_norm_lg = tidyr::replace_na(value_norm_lg,0)) %>%
   st_make_valid()
 
@@ -85,6 +87,21 @@ klapning_rast_lg_norm <- terra::rasterize(
   background = NA          # celler udenfor assessment area sættes NA
 )
 
+
+# Denne bruges til at visse normalisering kun indenfor Køge bugt
+klapning_rast_value <- terra::rasterize(
+  terra::vect(klapning_gridded),
+  grid_raster,
+  field      = "value",
+  fun        = "max",      # hvis overlap: tag max fraktion
+  background = NA          # celler udenfor assessment area sættes NA
+)
+
+
+plot(klapning_rast_value) 
+klapning_koge_normn <- klapning_rast_value / terra::global(klapning_rast_value, "max", na.rm = TRUE)[1,1]
+#####
+
 par(mfrow = c(1,2))
 plot(klapning_rast)
 plot(klapning_rast_lg_norm)
@@ -93,11 +110,11 @@ max_dist <- 8900
 
 klapning_decay <- decay_focal(klapning_rast, max_dist)
 klapning_lg_decay <- decay_focal(klapning_rast_lg_norm, max_dist)
-
+klapning_koge_norm_decay <- decay_focal(klapning_koge_normn, max_dist)
 
 par(mfrow = c(1,2))
 plot(klapning_decay)
-plot(klapning_lg_decay)
+plot(klapning_koge_norm_decay)
 
 
 
@@ -112,7 +129,8 @@ save_raster <-function(r, save_name){
 save_raster(klapning_decay, save_name = "klapning_decay_norm")
 save_raster(klapning_lg_decay, save_name = "klapning_lg_decay")
 
-
+# Normalisering med Køge Bugt grænser
+#save_raster(klapning_koge_norm_decay, save_name = "klapning_koge_norm_decay")
 
 ## ------------------------------------------------------------------
 ## 4.1  Plotting for bilag - ikke log transformeret
